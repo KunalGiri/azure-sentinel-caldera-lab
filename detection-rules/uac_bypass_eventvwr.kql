@@ -1,0 +1,12 @@
+// Detects UAC bypass via eventvwr.exe (T1548.002)
+// Trigger: eventvwr.exe spawning a process other than mmc.exe,
+// which indicates the trusted auto-elevate binary is being abused
+// to launch an arbitrary elevated process.
+
+SecurityEvent
+| where TimeGenerated >= ago(1d)
+| where EventID == 4688 // New process creation
+| where Process == "eventvwr.exe"
+| where CommandLine !contains "mmc.exe" // Look for processes other than mmc.exe
+| project TimeGenerated, Account, Process, CommandLine, ParentProcessName
+| sort by TimeGenerated desc
